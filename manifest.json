@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "scrapers": [
     {
       "id": "cinemana",
@@ -105,6 +105,46 @@
         "en"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=cinezo.live&sz=256"
+    },
+    {
+      "id": "cineruv",
+      "name": "Cineruv",
+      "description": "Cineruv: films and series from several servers (HLS, 1080p and 4K), often with Arabic subtitles.",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cineruv.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=cineruv.website&sz=256"
+    },
+    {
+      "id": "vixsrc",
+      "name": "VixSrc",
+      "description": "VixSrc: films and series, old ones included (HLS, up to 720p, English and Italian audio).",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vixsrc.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=vixsrc.to&sz=256"
     },
     {
       "id": "bikiniflix",

@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "scrapers": [
     {
       "id": "cinemana",
@@ -85,6 +85,46 @@
         "en"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=vidbolt.xyz&sz=256"
+    },
+    {
+      "id": "cinezo",
+      "name": "Cinezo",
+      "description": "Cinezo: films and series (HLS, H.264, up to 1080p, some 4K).",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cinezo.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=cinezo.live&sz=256"
+    },
+    {
+      "id": "bikiniflix",
+      "name": "Bikiniflix",
+      "description": "Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/bikiniflix.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=bikiniflix.xyz&sz=256"
     }
   ]
 }

@@ -90,6 +90,47 @@ function cardName(source, height) {
   return source + '\nجودة ' + cardQuality(height);
 }
 
+function cardWidthQuality(width) {
+  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
+}
+
+// One link per quality. `stream` is the ready card for the whole playlist, which lets the player switch by itself; it stays
+// first, marked تلقائية, and a fixed link follows for each quality from 480p up. A playlist with one quality is returned as
+// it is. A quality with its sound inside is linked directly. Where the sound is a separate file (LANGUAGE tracks) the bare
+// quality would be silent, and where its address does not end in .m3u8 (Nebula: .jpg) the app would not know it as HLS:
+// there the link is a small playlist carried in the address itself (data:) that names that quality
+// and its sound. The "?" and ".m3u8" before ";base64" let both apps see from the address that it is HLS.
+function cardSplit(stream, source, url, master) {
+  try {
+    const lines = String(master || '').split(/\r?\n/), best = {};
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf('#EXT-X-STREAM-INF') !== 0) continue;
+      const uri = lines.slice(i + 1).filter(l => l.trim() && l.charAt(0) !== '#')[0];
+      const height = cardWidthQuality(Number((/RESOLUTION=(\d+)x/.exec(lines[i]) || [])[1]) || 0);
+      const rate = Number((/[:,]BANDWIDTH=(\d+)/.exec(lines[i]) || [])[1]) || 0;
+      if (uri && height >= 480 && (!best[height] || rate > best[height].rate)) best[height] = { info: lines[i], url: new URL(uri.trim(), url).href, rate: rate, height: height };
+    }
+    const found = Object.keys(best).map(h => best[h]).sort((a, b) => b.height - a.height);
+    if (found.length < 2) return [stream];
+    const media = lines.filter(l => l.indexOf('#EXT-X-MEDIA:') === 0);
+    const fixed = found.map(v => {
+      let link = v.url;
+      const audio = (/AUDIO="([^"]*)"/.exec(v.info) || [])[1], subs = (/SUBTITLES="([^"]*)"/.exec(v.info) || [])[1];
+      const inGroup = (type, group) => group === undefined ? [] : media.filter(l => l.indexOf('TYPE=' + type) > 0 && l.indexOf('GROUP-ID="' + group + '"') > 0);
+      const sound = inGroup('AUDIO', audio);
+      if (sound.some(l => /URI="/.test(l)) || !/\.m3u8$/i.test(v.url.split('?')[0])) {
+        const texts = inGroup('SUBTITLES', subs).filter(l => /LANGUAGE="(?:ar|en)/i.test(l));
+        const kept = sound.concat(texts).map(l => l.replace(/URI="([^"]*)"/, (all, u) => 'URI="' + new URL(u, url).href + '"'));
+        const info = v.info.replace(/,CLOSED-CAPTIONS="[^"]*"/, '').replace(/,SUBTITLES="[^"]*"/, texts.length ? '$&' : '');
+        const text = ['#EXTM3U', '#EXT-X-VERSION:6'].concat(kept, [info, v.url, '']).join('\n');
+        link = 'data:application/vnd.apple.mpegurl;name=v.m3u8?;base64,' + btoa(unescape(encodeURIComponent(text)));
+      }
+      return Object.assign({}, stream, { name: cardName(source, v.height), url: link, quality: v.height + 'p', type: 'hls' });
+    });
+    return [Object.assign({}, stream, { name: stream.name + ' • تلقائية' })].concat(fixed);
+  } catch (e) { return [stream]; }
+}
+
 // Bikiniflix (bikiniflix.xyz) for the CinemaHomeTV plugin runner. Runs on the viewer's device. One JSON call returns one
 // adaptive HLS link (360p up to 4K, so a slow line drops quality instead of stopping) and its own subtitle files.
 // The request must carry the title and IMDb ID; without the IMDb ID nothing is asked.
@@ -138,10 +179,6 @@ async function details(tmdbId, movie) {
   } catch (e) { return null; }
 }
 
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
-
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {
     const ids = await cardIds(tmdbId, mediaType);
@@ -167,20 +204,20 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     let width = 0, m;
     const re = /RESOLUTION=(\d+)x\d+/g;
     while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
-    const height = widthQuality(width);
+    const height = cardWidthQuality(width);
     const subtitles = (Array.isArray(data.captions) ? data.captions : [])
       .filter(c => c && typeof c.url === 'string' && c.url && (c.language === 'ar' || c.language === 'en'))
       .map((c, i) => ({ id: 'bikiniflix-' + c.language + '-' + i, url: new URL(c.url, MEDIA).href, lang: c.language, label: c.language === 'ar' ? 'العربية' : 'English', name: 'Bikiniflix', headers: headers }))
       .sort((a, b) => (a.lang === 'ar' ? 0 : 1) - (b.lang === 'ar' ? 0 : 1)).slice(0, 6);
     const seconds = await cardLength(url, master, headers);
-    return [{
+    return cardSplit({
       name: cardName('Bikiniflix', height),
       title: cardDescription({ title: info.arTitle || ids.arTitle, mediaType: mediaType, season: season, episode: episode, source: 'Bikiniflix', seconds: seconds, subtitles: subtitles }),
       url: url,
       quality: height ? height + 'p' : 'Auto',
       headers: headers,
       subtitles: subtitles
-    }];
+    }, 'Bikiniflix', url, master);
   } catch (e) {
     console.error('[Bikiniflix] ' + (e && e.message));
     return [];

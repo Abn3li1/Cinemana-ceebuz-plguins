@@ -46,10 +46,6 @@ async function details(tmdbId, movie) {
   } catch (e) { return null; }
 }
 
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
-
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {
     const ids = await cardIds(tmdbId, mediaType);
@@ -75,20 +71,20 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     let width = 0, m;
     const re = /RESOLUTION=(\d+)x\d+/g;
     while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
-    const height = widthQuality(width);
+    const height = cardWidthQuality(width);
     const subtitles = (Array.isArray(data.captions) ? data.captions : [])
       .filter(c => c && typeof c.url === 'string' && c.url && (c.language === 'ar' || c.language === 'en'))
       .map((c, i) => ({ id: 'bikiniflix-' + c.language + '-' + i, url: new URL(c.url, MEDIA).href, lang: c.language, label: c.language === 'ar' ? 'العربية' : 'English', name: 'Bikiniflix', headers: headers }))
       .sort((a, b) => (a.lang === 'ar' ? 0 : 1) - (b.lang === 'ar' ? 0 : 1)).slice(0, 6);
     const seconds = await cardLength(url, master, headers);
-    return [{
+    return cardSplit({
       name: cardName('Bikiniflix', height),
       title: cardDescription({ title: info.arTitle || ids.arTitle, mediaType: mediaType, season: season, episode: episode, source: 'Bikiniflix', seconds: seconds, subtitles: subtitles }),
       url: url,
       quality: height ? height + 'p' : 'Auto',
       headers: headers,
       subtitles: subtitles
-    }];
+    }, 'Bikiniflix', url, master);
   } catch (e) {
     console.error('[Bikiniflix] ' + (e && e.message));
     return [];

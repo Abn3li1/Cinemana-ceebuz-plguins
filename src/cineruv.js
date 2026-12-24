@@ -7,10 +7,6 @@ const UA = 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Geck
 // images) and vidrock (often dead, mostly Indian dubs).
 const SERVERS = { 'cinejoy-ultra': 'Nebula', 'vidnest': 'VidNest', 'vidzee': 'VidZee' };
 
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
-
 function originalUrl(url) {
   const m = /[?&]url=([^&]+)/.exec(url || '');
   return m ? decodeURIComponent(m[1]) : url;
@@ -66,7 +62,7 @@ async function readLink(source) {
   const re = /RESOLUTION=(\d+)x\d+/g;
   while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
   const named = /(\d{3,4})p/.exec(source.quality || '');
-  return { provider: source.providerId, url: url, headers: headers, seconds: seconds, height: widthQuality(width) || (named ? Number(named[1]) : 0) };
+  return { provider: source.providerId, url: url, master: master, headers: headers, seconds: seconds, height: cardWidthQuality(width) || (named ? Number(named[1]) : 0) };
 }
 
 async function getStreams(tmdbId, mediaType, season, episode) {
@@ -100,17 +96,18 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     // A copy much shorter than the others is a cut or wrong file.
     const longest = Math.max.apply(null, links.map(l => l.seconds));
     const title = ids.arTitle || await cardTitle(ids.tmdb, mediaType) || data.title;
-    return links.filter(l => l.seconds > longest * 0.7).map(l => {
+    const cards = links.filter(l => l.seconds > longest * 0.7).map(l => {
       const subtitles = subtitlesFor(l, all, links);
-      return {
+      return cardSplit({
         name: cardName('Cineruv', l.height),
         title: cardDescription({ title: title, mediaType: mediaType, season: season, episode: episode, source: 'Cineruv', server: SERVERS[l.provider], seconds: l.seconds, subtitles: subtitles }),
         url: l.url,
         quality: l.height ? l.height + 'p' : 'Auto',
         headers: l.headers,
         subtitles: subtitles
-      };
+      }, 'Cineruv', l.url, l.master);
     });
+    return [].concat.apply([], cards);
   } catch (e) {
     console.error('[Cineruv] ' + (e && e.message));
     return [];

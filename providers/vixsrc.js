@@ -90,15 +90,52 @@ function cardName(source, height) {
   return source + '\nجودة ' + cardQuality(height);
 }
 
+function cardWidthQuality(width) {
+  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
+}
+
+// One link per quality. `stream` is the ready card for the whole playlist, which lets the player switch by itself; it stays
+// first, marked تلقائية, and a fixed link follows for each quality from 480p up. A playlist with one quality is returned as
+// it is. A quality with its sound inside is linked directly. Where the sound is a separate file (LANGUAGE tracks) the bare
+// quality would be silent, and where its address does not end in .m3u8 (Nebula: .jpg) the app would not know it as HLS:
+// there the link is a small playlist carried in the address itself (data:) that names that quality
+// and its sound. The "?" and ".m3u8" before ";base64" let both apps see from the address that it is HLS.
+function cardSplit(stream, source, url, master) {
+  try {
+    const lines = String(master || '').split(/\r?\n/), best = {};
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf('#EXT-X-STREAM-INF') !== 0) continue;
+      const uri = lines.slice(i + 1).filter(l => l.trim() && l.charAt(0) !== '#')[0];
+      const height = cardWidthQuality(Number((/RESOLUTION=(\d+)x/.exec(lines[i]) || [])[1]) || 0);
+      const rate = Number((/[:,]BANDWIDTH=(\d+)/.exec(lines[i]) || [])[1]) || 0;
+      if (uri && height >= 480 && (!best[height] || rate > best[height].rate)) best[height] = { info: lines[i], url: new URL(uri.trim(), url).href, rate: rate, height: height };
+    }
+    const found = Object.keys(best).map(h => best[h]).sort((a, b) => b.height - a.height);
+    if (found.length < 2) return [stream];
+    const media = lines.filter(l => l.indexOf('#EXT-X-MEDIA:') === 0);
+    const fixed = found.map(v => {
+      let link = v.url;
+      const audio = (/AUDIO="([^"]*)"/.exec(v.info) || [])[1], subs = (/SUBTITLES="([^"]*)"/.exec(v.info) || [])[1];
+      const inGroup = (type, group) => group === undefined ? [] : media.filter(l => l.indexOf('TYPE=' + type) > 0 && l.indexOf('GROUP-ID="' + group + '"') > 0);
+      const sound = inGroup('AUDIO', audio);
+      if (sound.some(l => /URI="/.test(l)) || !/\.m3u8$/i.test(v.url.split('?')[0])) {
+        const texts = inGroup('SUBTITLES', subs).filter(l => /LANGUAGE="(?:ar|en)/i.test(l));
+        const kept = sound.concat(texts).map(l => l.replace(/URI="([^"]*)"/, (all, u) => 'URI="' + new URL(u, url).href + '"'));
+        const info = v.info.replace(/,CLOSED-CAPTIONS="[^"]*"/, '').replace(/,SUBTITLES="[^"]*"/, texts.length ? '$&' : '');
+        const text = ['#EXTM3U', '#EXT-X-VERSION:6'].concat(kept, [info, v.url, '']).join('\n');
+        link = 'data:application/vnd.apple.mpegurl;name=v.m3u8?;base64,' + btoa(unescape(encodeURIComponent(text)));
+      }
+      return Object.assign({}, stream, { name: cardName(source, v.height), url: link, quality: v.height + 'p', type: 'hls' });
+    });
+    return [Object.assign({}, stream, { name: stream.name + ' • تلقائية' })].concat(fixed);
+  } catch (e) { return [stream]; }
+}
+
 // VixSrc (vixsrc.to) for the CinemaHomeTV plugin runner. Runs on the viewer's device. Its API gives the player page for a
 // TMDB number; the page prints the playlist address and its token. Original and Italian audio (English is asked for),
 // mostly 720p. Subtitles are tracks inside the playlist, so the player lists them itself.
 const SITE = 'https://vixsrc.to';
 const UA = 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
-
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
 
 // The page address carries the title as base64 (t=…); the page's own <title> is only an internal number.
 function nameFrom(src) {
@@ -128,7 +165,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     let width = 0, m;
     const re = /RESOLUTION=(\d+)x\d+/g;
     while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
-    const height = widthQuality(width);
+    const height = cardWidthQuality(width);
     const inside = {};
     for (const line of master.match(/#EXT-X-MEDIA:TYPE=SUBTITLES[^\n]*/g) || []) {
       const l = (/LANGUAGE="([^"]*)"/.exec(line) || [])[1] || '';
@@ -136,14 +173,14 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       if (/^en/i.test(l)) inside.en = true;
     }
     const title = ids.arTitle || await cardTitle(ids.tmdb, mediaType) || nameFrom(src);
-    return [{
+    return cardSplit({
       name: cardName('VixSrc', height),
       title: cardDescription({ title: title, mediaType: mediaType, season: season, episode: episode, source: 'VixSrc', seconds: await cardLength(url, master, headers), subtitles: Object.keys(inside).map(l => ({ lang: l })) }),
       url: url,
       quality: height ? height + 'p' : 'Auto',
       headers: headers,
       subtitles: []
-    }];
+    }, 'VixSrc', url, master);
   } catch (e) {
     console.error('[VixSrc] ' + (e && e.message));
     return [];

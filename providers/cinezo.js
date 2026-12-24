@@ -90,6 +90,47 @@ function cardName(source, height) {
   return source + '\nجودة ' + cardQuality(height);
 }
 
+function cardWidthQuality(width) {
+  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
+}
+
+// One link per quality. `stream` is the ready card for the whole playlist, which lets the player switch by itself; it stays
+// first, marked تلقائية, and a fixed link follows for each quality from 480p up. A playlist with one quality is returned as
+// it is. A quality with its sound inside is linked directly. Where the sound is a separate file (LANGUAGE tracks) the bare
+// quality would be silent, and where its address does not end in .m3u8 (Nebula: .jpg) the app would not know it as HLS:
+// there the link is a small playlist carried in the address itself (data:) that names that quality
+// and its sound. The "?" and ".m3u8" before ";base64" let both apps see from the address that it is HLS.
+function cardSplit(stream, source, url, master) {
+  try {
+    const lines = String(master || '').split(/\r?\n/), best = {};
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf('#EXT-X-STREAM-INF') !== 0) continue;
+      const uri = lines.slice(i + 1).filter(l => l.trim() && l.charAt(0) !== '#')[0];
+      const height = cardWidthQuality(Number((/RESOLUTION=(\d+)x/.exec(lines[i]) || [])[1]) || 0);
+      const rate = Number((/[:,]BANDWIDTH=(\d+)/.exec(lines[i]) || [])[1]) || 0;
+      if (uri && height >= 480 && (!best[height] || rate > best[height].rate)) best[height] = { info: lines[i], url: new URL(uri.trim(), url).href, rate: rate, height: height };
+    }
+    const found = Object.keys(best).map(h => best[h]).sort((a, b) => b.height - a.height);
+    if (found.length < 2) return [stream];
+    const media = lines.filter(l => l.indexOf('#EXT-X-MEDIA:') === 0);
+    const fixed = found.map(v => {
+      let link = v.url;
+      const audio = (/AUDIO="([^"]*)"/.exec(v.info) || [])[1], subs = (/SUBTITLES="([^"]*)"/.exec(v.info) || [])[1];
+      const inGroup = (type, group) => group === undefined ? [] : media.filter(l => l.indexOf('TYPE=' + type) > 0 && l.indexOf('GROUP-ID="' + group + '"') > 0);
+      const sound = inGroup('AUDIO', audio);
+      if (sound.some(l => /URI="/.test(l)) || !/\.m3u8$/i.test(v.url.split('?')[0])) {
+        const texts = inGroup('SUBTITLES', subs).filter(l => /LANGUAGE="(?:ar|en)/i.test(l));
+        const kept = sound.concat(texts).map(l => l.replace(/URI="([^"]*)"/, (all, u) => 'URI="' + new URL(u, url).href + '"'));
+        const info = v.info.replace(/,CLOSED-CAPTIONS="[^"]*"/, '').replace(/,SUBTITLES="[^"]*"/, texts.length ? '$&' : '');
+        const text = ['#EXTM3U', '#EXT-X-VERSION:6'].concat(kept, [info, v.url, '']).join('\n');
+        link = 'data:application/vnd.apple.mpegurl;name=v.m3u8?;base64,' + btoa(unescape(encodeURIComponent(text)));
+      }
+      return Object.assign({}, stream, { name: cardName(source, v.height), url: link, quality: v.height + 'p', type: 'hls' });
+    });
+    return [Object.assign({}, stream, { name: stream.name + ' • تلقائية' })].concat(fixed);
+  } catch (e) { return [stream]; }
+}
+
 // Cinezo (player.cinezo.live, library punkflix.net) for the CinemaHomeTV plugin runner. Runs on the viewer's device.
 // One JSON call by TMDB ID returns an HLS link (H.264/AAC, up to 1080p, some films 4K), its length and its subtitles.
 // The link and subtitles answer 403 unless the request names the player as Referer; the link lasts four hours.
@@ -97,10 +138,6 @@ const SITE = 'https://player.cinezo.live';
 const API = 'https://punkflix.net';
 const UA = 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const LANGUAGES = { ara: 'ar', ar: 'ar', eng: 'en', en: 'en' };
-
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
 
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {
@@ -123,20 +160,20 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     let width = 0, m;
     const re = /RESOLUTION=(\d+)x\d+/g;
     while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
-    const height = widthQuality(width || Number(String(data.quality && data.quality.resolution || '').split('x')[0]) || 0);
+    const height = cardWidthQuality(width || Number(String(data.quality && data.quality.resolution || '').split('x')[0]) || 0);
     const subtitles = (Array.isArray(data.subtitles) ? data.subtitles : [])
       .filter(s => s && /^https:\/\//.test(s.url || '') && LANGUAGES[s.language])
       .map((s, i) => ({ id: 'cinezo-' + i, url: s.url, lang: LANGUAGES[s.language], label: LANGUAGES[s.language] === 'ar' ? 'العربية' : String(s.title || 'English'), name: 'Cinezo', headers: headers }))
       .sort((a, b) => (a.lang === 'ar' ? 0 : 1) - (b.lang === 'ar' ? 0 : 1)).slice(0, 6);
     const title = (await cardTitle(ids.tmdb, mediaType)) || ids.arTitle || (movie ? data.title : data.series);
-    return [{
+    return cardSplit({
       name: cardName('Cinezo', height),
       title: cardDescription({ title: title, mediaType: mediaType, season: season, episode: episode, source: 'Cinezo', seconds: Math.round((Number(data.duration_ms) || 0) / 1000), subtitles: subtitles }),
       url: url,
       quality: height ? height + 'p' : 'Auto',
       headers: headers,
       subtitles: subtitles
-    }];
+    }, 'Cinezo', url, master);
   } catch (e) {
     console.error('[Cinezo] ' + (e && e.message));
     return [];

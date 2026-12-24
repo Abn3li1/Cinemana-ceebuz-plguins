@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "scrapers": [
     {
       "id": "cinemana",
@@ -90,7 +90,7 @@
       "id": "cinezo",
       "name": "Cinezo",
       "description": "Cinezo: films and series (HLS, H.264, up to 1080p, some 4K).",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -110,7 +110,7 @@
       "id": "cineruv",
       "name": "Cineruv",
       "description": "Cineruv: films and series from several servers (HLS, 1080p and 4K), often with Arabic subtitles.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -130,7 +130,7 @@
       "id": "vixsrc",
       "name": "VixSrc",
       "description": "VixSrc: films and series, old ones included (HLS, up to 720p, English and Italian audio).",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -150,7 +150,7 @@
       "id": "bikiniflix",
       "name": "Bikiniflix",
       "description": "Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",

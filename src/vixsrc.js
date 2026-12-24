@@ -4,10 +4,6 @@
 const SITE = 'https://vixsrc.to';
 const UA = 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-function widthQuality(width) {
-  return width >= 3000 ? 2160 : width >= 1700 ? 1080 : width >= 1100 ? 720 : width >= 800 ? 480 : width ? 360 : 0;
-}
-
 // The page address carries the title as base64 (t=…); the page's own <title> is only an internal number.
 function nameFrom(src) {
   try { return decodeURIComponent(escape(atob(decodeURIComponent(/[?&]t=([^&]+)/.exec(src)[1])))).trim(); } catch (e) { return ''; }
@@ -36,7 +32,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     let width = 0, m;
     const re = /RESOLUTION=(\d+)x\d+/g;
     while ((m = re.exec(master))) width = Math.max(width, Number(m[1]));
-    const height = widthQuality(width);
+    const height = cardWidthQuality(width);
     const inside = {};
     for (const line of master.match(/#EXT-X-MEDIA:TYPE=SUBTITLES[^\n]*/g) || []) {
       const l = (/LANGUAGE="([^"]*)"/.exec(line) || [])[1] || '';
@@ -44,14 +40,14 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       if (/^en/i.test(l)) inside.en = true;
     }
     const title = ids.arTitle || await cardTitle(ids.tmdb, mediaType) || nameFrom(src);
-    return [{
+    return cardSplit({
       name: cardName('VixSrc', height),
       title: cardDescription({ title: title, mediaType: mediaType, season: season, episode: episode, source: 'VixSrc', seconds: await cardLength(url, master, headers), subtitles: Object.keys(inside).map(l => ({ lang: l })) }),
       url: url,
       quality: height ? height + 'p' : 'Auto',
       headers: headers,
       subtitles: []
-    }];
+    }, 'VixSrc', url, master);
   } catch (e) {
     console.error('[VixSrc] ' + (e && e.message));
     return [];

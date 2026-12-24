@@ -8,7 +8,7 @@ const sites=[
  {key:'cinemana',name:'Cinemana',host:'cinemana.shabakaty.cc',description:'Shabakaty Cinemana: films and series with Arabic subtitles. Works inside Iraq only.'},
  {key:'cee',name:'Cee',host:'cee.buzz',description:'Cee (cee.buzz): films and series with Arabic subtitles. Works inside Iraq only.'}
 ];
-const siteVersion='1.0.2';
+const siteVersion='1.0.3';
 // Sources that refuse shared servers (Cloudflare Workers), so they run on the viewer's device instead of in Reelora.
 const standalone=[
  {key:'vidrift',name:'Vidrift',host:'embed.vidrift.net',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
@@ -16,7 +16,7 @@ const standalone=[
  {key:'vidbolt',name:'VidBolt',host:'vidbolt.xyz',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
   description:'VidBolt: films and series (HLS, up to 1080p, H.264). Links with Hindi default audio are skipped.'}
 ];
-const repoVersion='1.1.1';
+const repoVersion='1.1.2';
 mkdirSync(new URL('providers/',import.meta.url),{recursive:true});
 for(const s of sites)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),template.replaceAll('__KEY__',s.key).replaceAll('__NAME__',s.name).replaceAll('__HOST__',s.host));
 // Standalone plugins get src/card.js (Reelora's card wording) in front: the app loads one file per plugin.

@@ -103,6 +103,19 @@ function norm(text) {
   return String(text || '').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Before a title is out the sites list its trailer as the video, named "... - Coming Soon" / "... - قريباً". The name
+// counts only with the short length, so a full film whose name was not cleaned up yet still plays. A short video without
+// that name is a trailer only when the title is known to run long: real short films are a few minutes too.
+var TRAILER_MAX_SEC = 600;
+var LONG_TITLE_MIN = 40;
+function isTrailer(entry, info, isTv) {
+  var sec = Number(entry.duration) || 0;
+  if (sec >= TRAILER_MAX_SEC) return false;
+  var soon = /[-–—]\s*(coming soon|قريبا\u064b?|قريب\u064bا)\s*$/i;
+  if (soon.test(entry.en_title || '') || soon.test(entry.ar_title || '')) return true;
+  return !isTv && sec > 0 && info.minutes >= LONG_TITLE_MIN;
+}
+
 // The site's search over the given titles (two pages each). A result whose IMDb link matches wins; with
 // byName, a result carrying no IMDb link is also accepted when its name matches a title exactly (anime entries).
 function search(titles, info, isTv, byName) {
@@ -114,7 +127,7 @@ function search(titles, info, isTv, byName) {
     if (i >= tries.length) return Promise.resolve(null);
     var url = SITE.api + 'AdvancedSearch?level=0&videoTitle=' + encodeURIComponent(tries[i][0]) + '&type=' + type + '&page=' + tries[i][1];
     return getJson(url).then(function (data) {
-      var list = rows(data);
+      var list = rows(data).filter(function (x) { return !isTrailer(x, info, isTv); });
       var hit = list.filter(function (x) { return info.imdb && imdbOf(x.imdbUrlRef) === info.imdb; })[0] ||
         (byName ? list.filter(function (x) {
           var yearOk = !info.year || !x.year || Math.abs(Number(x.year) - Number(info.year)) <= 1;
@@ -154,6 +167,8 @@ function withCinemetaName(info, isTv) {
   return getJson('https://v3-cinemeta.strem.io/meta/' + (isTv ? 'series' : 'movie') + '/' + info.imdb + '.json').then(function (d) {
     var name = d && d.meta && d.meta.name;
     if (name && info.titles.indexOf(name) < 0) info.titles.unshift(name);
+    // "159 min" or "2h 39min"; only the plain form is needed, 0 when unknown.
+    info.minutes = parseInt((/^(\d+)\s*min/.exec(d && d.meta && d.meta.runtime || '') || [])[1], 10) || 0;
     if (!info.year && d && d.meta && d.meta.year) info.year = String(d.meta.year).slice(0, 4);
     return info;
   }, function () { return info; });

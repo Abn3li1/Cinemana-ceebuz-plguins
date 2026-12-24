@@ -1,12 +1,12 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "scrapers": [
     {
       "id": "cinemana",
       "name": "Cinemana",
       "description": "Shabakaty Cinemana: films and series with Arabic subtitles. Works inside Iraq only.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -28,7 +28,7 @@
       "id": "cee",
       "name": "Cee",
       "description": "Cee (cee.buzz): films and series with Arabic subtitles. Works inside Iraq only.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -110,7 +110,7 @@
       "id": "bikiniflix",
       "name": "Bikiniflix",
       "description": "Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",

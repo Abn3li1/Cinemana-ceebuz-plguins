@@ -6,7 +6,8 @@ const SITE = 'https://bikiniflix.xyz';
 const MEDIA = 'https://media.bikiniflix.xyz';
 const UA = 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-// English title, year, IMDb ID and Arabic title: from TMDB with the app's key, otherwise from Wikidata.
+// English title, year, IMDb ID and Arabic title: from TMDB when the app has a key, otherwise from PrimeSRC (one keyless
+// call), and last from Wikidata, which answers 429 after a few titles in a row.
 async function details(tmdbId, movie) {
   if (typeof TMDB_API_KEY !== 'undefined' && TMDB_API_KEY) {
     try {
@@ -22,19 +23,26 @@ async function details(tmdbId, movie) {
           arTitle: arabic ? arabic.data.title || arabic.data.name : d.title || d.name
         };
       }
-    } catch (e) { /* Wikidata below */ }
+    } catch (e) { /* PrimeSRC below */ }
   }
+  try {
+    const res = await fetch('https://primesrc.me/api/v1/s?tmdb=' + tmdbId + '&type=' + (movie ? 'movie' : 'tv'), { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
+    const info = res.ok ? (await res.json()).info : null;
+    if (info && info.title && /^tt\d+$/.test(info.imdb_id || '')) return { title: info.title, year: String(info.release_date || '').slice(0, 4), imdb: info.imdb_id, arTitle: info.title };
+  } catch (e) { /* Wikidata below */ }
   try {
     const found = await (await fetch(CARD_WIKIDATA + '&action=query&list=search&srlimit=1&srsearch=haswbstatement:' + (movie ? 'P4947' : 'P4983') + '=' + tmdbId, { headers: CARD_WIKIDATA_HEADERS })).json();
     const item = found && found.query && found.query.search && found.query.search[0] && found.query.search[0].title;
     if (!/^Q\d+$/.test(item || '')) return null;
-    const data = await (await fetch(CARD_WIKIDATA + '&action=wbgetentities&props=labels|claims&languages=ar|en&ids=' + item, { headers: CARD_WIKIDATA_HEADERS })).json();
+    const data = await (await fetch(CARD_WIKIDATA + '&action=wbgetentities&props=labels|claims&languages=ar|en|mul&ids=' + item, { headers: CARD_WIKIDATA_HEADERS })).json();
     const entity = data.entities[item];
     const value = p => { const c = entity.claims && entity.claims[p]; return c && c[0] && c[0].mainsnak && c[0].mainsnak.datavalue && c[0].mainsnak.datavalue.value; };
-    const title = entity.labels && entity.labels.en && entity.labels.en.value;
+    // Wikidata keeps a name shared by all languages under "mul" and then leaves "en" out.
+    const label = l => entity.labels && entity.labels[l] && entity.labels[l].value;
+    const title = label('en') || label('mul');
     const date = value(movie ? 'P577' : 'P580');
     if (!title || !value('P345')) return null;
-    return { title: title, year: String(date && date.time || '').slice(1, 5), imdb: value('P345'), arTitle: entity.labels.ar && entity.labels.ar.value || title };
+    return { title: title, year: String(date && date.time || '').slice(1, 5), imdb: value('P345'), arTitle: label('ar') || title };
   } catch (e) { return null; }
 }
 

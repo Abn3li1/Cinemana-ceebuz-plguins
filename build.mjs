@@ -8,7 +8,7 @@ const sites=[
  {key:'cinemana',name:'Cinemana',host:'cinemana.shabakaty.cc',description:'Shabakaty Cinemana: films and series with Arabic subtitles. Works inside Iraq only.'},
  {key:'cee',name:'Cee',host:'cee.buzz',description:'Cee (cee.buzz): films and series with Arabic subtitles. Works inside Iraq only.'}
 ];
-const siteVersion='1.0.3';
+const siteVersion='1.0.4';
 // Sources that run on the viewer's device instead of in Reelora (some refuse shared servers such as Cloudflare Workers).
 const standalone=[
  {key:'vidrift',name:'Vidrift',host:'embed.vidrift.net',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
@@ -18,10 +18,10 @@ const standalone=[
  {key:'cinezo',name:'Cinezo',host:'cinezo.live',version:'1.0.0',formats:['m3u8'],contentLanguage:['en'],
   description:'Cinezo: films and series (HLS, H.264, up to 1080p, some 4K).'},
  // Last: its server can leave a title it does not have hanging for 30 s, and weak devices run only three plugins at once.
- {key:'bikiniflix',name:'Bikiniflix',host:'bikiniflix.xyz',version:'1.0.0',formats:['m3u8'],contentLanguage:['en'],
+ {key:'bikiniflix',name:'Bikiniflix',host:'bikiniflix.xyz',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
   description:'Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.'}
 ];
-const repoVersion='1.2.0';
+const repoVersion='1.2.1';
 mkdirSync(new URL('providers/',import.meta.url),{recursive:true});
 for(const s of sites)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),template.replaceAll('__KEY__',s.key).replaceAll('__NAME__',s.name).replaceAll('__HOST__',s.host));
 // Standalone plugins get src/card.js (Reelora's card wording) in front: the app loads one file per plugin.

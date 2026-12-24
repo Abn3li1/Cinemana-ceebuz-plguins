@@ -40,7 +40,7 @@ function fromWikidata(tmdb, isTv) {
     .then(function (d) {
       var item = d && d.query && d.query.search && d.query.search[0] && d.query.search[0].title;
       if (!/^Q\d+$/.test(item || '')) return null;
-      return fetch(api + '&action=wbgetentities&props=labels|claims&languages=en|ar&ids=' + item, { headers: headers })
+      return fetch(api + '&action=wbgetentities&props=labels|claims&languages=en|ar|mul&ids=' + item, { headers: headers })
         .then(function (res) { return res.json(); })
         .then(function (e) {
           var entity = e && e.entities && e.entities[item] || {};
@@ -48,17 +48,28 @@ function fromWikidata(tmdb, isTv) {
           var date = claim('P577') || claim('P580');
           return {
             imdb: imdbOf(claim('P345')),
-            titles: [entity.labels && entity.labels.en && entity.labels.en.value, entity.labels && entity.labels.ar && entity.labels.ar.value].filter(Boolean),
+            // A name shared by all languages is kept under "mul", and "en" is then left out.
+            titles: [entity.labels && (entity.labels.en || entity.labels.mul || {}).value, entity.labels && entity.labels.ar && entity.labels.ar.value].filter(Boolean),
             year: date && date.time ? String(date.time).slice(1, 5) : ''
           };
         });
     });
 }
 
-// TMDB through the key the app hands every plugin, or Wikidata when the build has none.
+// The same three facts from PrimeSRC in one keyless call. Asked before Wikidata, which answers 429 after a few titles in
+// a row and then left every title without a result.
+function fromPrimesrc(tmdb, isTv) {
+  return getJson('https://primesrc.me/api/v1/s?tmdb=' + tmdb + '&type=' + (isTv ? 'tv' : 'movie')).then(function (d) {
+    var info = d && d.info || {};
+    var imdb = imdbOf(info.imdb_id);
+    return imdb && info.title ? { imdb: imdb, titles: [info.title], year: String(info.release_date || '').slice(0, 4), wikidata: tmdb } : null;
+  }).catch(function () { return null; });
+}
+
+// TMDB through the key the app hands every plugin, or PrimeSRC and then Wikidata when the build has none.
 function fromTmdb(tmdb, isTv) {
   var key = typeof TMDB_API_KEY !== 'undefined' ? TMDB_API_KEY : '';
-  if (!key) return fromWikidata(tmdb, isTv);
+  if (!key) return fromPrimesrc(tmdb, isTv).then(function (info) { return info || fromWikidata(tmdb, isTv); });
   var url = 'https://api.themoviedb.org/3/' + (isTv ? 'tv' : 'movie') + '/' + tmdb + '?api_key=' + key + '&append_to_response=external_ids';
   return getJson(url).then(function (d) {
     return {
@@ -180,6 +191,16 @@ function findEntry(info, isTv) {
     return search(info.titles.slice(0, 3), info, isTv, false);
   }).then(function (hit) {
     return hit || search(info.titles.slice(0, 3), info, isTv, true);
+  }).then(function (hit) {
+    // A common film name ("Superman") drowns in the site's search; with its year it comes first.
+    return hit || isTv || !info.year || !info.titles[0] ? hit : search([info.titles[0] + ' ' + info.year], info, isTv, false);
+  }).then(function (hit) {
+    // PrimeSRC has no Arabic name; Wikidata may.
+    if (hit || !info.wikidata) return hit;
+    return fromWikidata(info.wikidata, isTv).then(function (more) {
+      var extra = (more && more.titles || []).filter(function (n) { return info.titles.indexOf(n) < 0; });
+      return extra.length ? search(extra, info, isTv, false) : null;
+    }).catch(function () { return null; });
   }).then(function (hit) {
     if (hit) return hit;
     return animeTitles(info).then(function (names) {

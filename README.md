@@ -1,6 +1,6 @@
 # CinemaHome Cinemana plugins
 
-Nuvio/CinemaHomeTV stream plugins: Cinemana and Cee (both answer only inside Iraq), plus Vidrift, VidBolt, Cinezo and Bikiniflix (they run on the viewer's device; the first two refuse shared servers).
+Nuvio/CinemaHomeTV stream plugins: Cinemana and Cee (both answer only inside Iraq), plus Vidrift, VidBolt, Cinezo, Cineruv, VixSrc, VidZee, Dulo, Bee (anime) and Bikiniflix. All run on the viewer's device.
 
 Add this repository to the app:
 
@@ -8,4 +8,4 @@ Add this repository to the app:
 https://raw.githubusercontent.com/Abn3li1/Cinemana-ceebuz-plguins/main/manifest.json
 ```
 
-Edit `src/` (`template.js` for Cinemana/Cee, `vidrift.js`, `vidbolt.js`, `cinezo.js`, `bikiniflix.js`), raise the version in `build.mjs`, then run `node build.mjs` to regenerate `providers/` and `manifest.json`.
+Edit `src/` (`template.js` for Cinemana/Cee, one file for each other plugin; `card.js` and `tssize.js` are shared), raise the version in `build.mjs`, then run `node build.mjs` to regenerate `providers/` and `manifest.json`.

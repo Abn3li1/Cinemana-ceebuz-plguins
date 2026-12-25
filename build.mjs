@@ -1,5 +1,5 @@
 // Builds providers/cinemana.js and providers/cee.js from src/template.js, copies the standalone plugins
-// (src/vidrift.js, vidbolt.js, bikiniflix.js, cinezo.js, cineruv.js, vixsrc.js) to providers/, and writes manifest.json.
+// (src/vidrift.js, vidbolt.js, bikiniflix.js, cinezo.js, cineruv.js, vixsrc.js, vidzee.js, dulo.js, bee.js) to providers/, and writes manifest.json.
 // To ship a change: edit src/, raise that plugin's version below (the app re-checks a plugin when its version changes),
 // run node build.mjs, commit and push. Installs fetch the repo again within 7 days, or at once on a manual refresh.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -21,16 +21,22 @@ const standalone=[
   description:'Cineruv: films and series from several servers (HLS, 1080p and 4K), often with Arabic subtitles.'},
  {key:'vixsrc',name:'VixSrc',host:'vixsrc.to',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
   description:'VixSrc: films and series, old ones included (HLS, up to 720p, English and Italian audio).'},
+ {key:'vidzee',name:'VidZee',host:'vidzee.wtf',version:'1.0.0',formats:['m3u8'],contentLanguage:['en'],with:['tssize'],
+  description:'VidZee: films and series (HLS, H.264, up to 1080p). No subtitles of its own.'},
+ {key:'dulo',name:'Dulo',host:'dulo.mov',version:'1.0.0',formats:['m3u8'],contentLanguage:['en'],with:['tssize'],
+  description:'Dulo: films and series from several servers (HLS, up to 1080p), some with Arabic subtitles.'},
+ {key:'bee',name:'Bee',host:'miruro.tv',version:'1.0.0',formats:['m3u8'],contentLanguage:['ja'],
+  description:'Bee: anime in Japanese (HLS, up to 1080p), often with Arabic subtitles.'},
  // Last: its server can leave a title it does not have hanging for 30 s, and weak devices run only three plugins at once.
  {key:'bikiniflix',name:'Bikiniflix',host:'bikiniflix.xyz',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
   description:'Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.'}
 ];
-const repoVersion='1.3.1';
+const repoVersion='1.4.0';
 mkdirSync(new URL('providers/',import.meta.url),{recursive:true});
 for(const s of sites)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),template.replaceAll('__KEY__',s.key).replaceAll('__NAME__',s.name).replaceAll('__HOST__',s.host));
 // Standalone plugins get src/card.js (Reelora's card wording) in front: the app loads one file per plugin.
 const card=readFileSync(new URL('src/card.js',import.meta.url),'utf8');
-for(const s of standalone)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),card+'\n'+readFileSync(new URL(`src/${s.key}.js`,import.meta.url),'utf8'));
+for(const s of standalone)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),[card,...(s.with||[]).map(f=>readFileSync(new URL(`src/${f}.js`,import.meta.url),'utf8')),''].join('\n')+readFileSync(new URL(`src/${s.key}.js`,import.meta.url),'utf8'));
 const entry=(s,version,formats,contentLanguage)=>({id:s.key,name:s.name,description:s.description,version,author:'CinemaHome',
  supportedTypes:['movie','tv'],filename:`providers/${s.key}.js`,enabled:true,formats,contentLanguage,
  logo:`https://www.google.com/s2/favicons?domain=${s.host}&sz=256`});

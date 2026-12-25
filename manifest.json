@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "scrapers": [
     {
       "id": "cinemana",
@@ -145,6 +145,66 @@
         "en"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=vixsrc.to&sz=256"
+    },
+    {
+      "id": "vidzee",
+      "name": "VidZee",
+      "description": "VidZee: films and series (HLS, H.264, up to 1080p). No subtitles of its own.",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vidzee.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=vidzee.wtf&sz=256"
+    },
+    {
+      "id": "dulo",
+      "name": "Dulo",
+      "description": "Dulo: films and series from several servers (HLS, up to 1080p), some with Arabic subtitles.",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dulo.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=dulo.mov&sz=256"
+    },
+    {
+      "id": "bee",
+      "name": "Bee",
+      "description": "Bee: anime in Japanese (HLS, up to 1080p), often with Arabic subtitles.",
+      "version": "1.0.0",
+      "author": "CinemaHome",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/bee.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "ja"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=miruro.tv&sz=256"
     },
     {
       "id": "bikiniflix",

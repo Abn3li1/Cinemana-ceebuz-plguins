@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "scrapers": [
     {
       "id": "cinemana",
@@ -48,9 +48,9 @@
     },
     {
       "id": "vidrift",
-      "name": "Vidrift",
-      "description": "Empty for now: kept for a new source.",
-      "version": "1.0.2",
+      "name": "StreamlyFun",
+      "description": "StreamlyFun: films, series and anime (HLS, up to 4K), nearly always with Arabic subtitles.",
+      "version": "1.1.0",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -64,7 +64,7 @@
       "contentLanguage": [
         "en"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=embed.vidrift.net&sz=256"
+      "logo": "https://www.google.com/s2/favicons?domain=streamlyfun.nl&sz=256"
     },
     {
       "id": "vidbolt",

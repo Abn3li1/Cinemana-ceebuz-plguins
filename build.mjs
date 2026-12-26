@@ -11,8 +11,8 @@ const sites=[
 const siteVersion='1.0.4';
 // Sources that run on the viewer's device instead of in Reelora (some refuse shared servers such as Cloudflare Workers).
 const standalone=[
- {key:'vidrift',name:'Vidrift',host:'embed.vidrift.net',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
-  description:'Empty for now: kept for a new source.'},
+ {key:'vidrift',name:'StreamlyFun',host:'streamlyfun.nl',version:'1.1.0',formats:['m3u8'],contentLanguage:['en'],
+  description:'StreamlyFun: films, series and anime (HLS, up to 4K), nearly always with Arabic subtitles.'},
  {key:'vidbolt',name:'VidBolt',host:'vidbolt.xyz',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
   description:'Empty for now: kept for a new source.'},
  {key:'cinezo',name:'Cinezo',host:'cinezo.live',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
@@ -31,7 +31,7 @@ const standalone=[
  {key:'bikiniflix',name:'Bikiniflix',host:'bikiniflix.xyz',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
   description:'Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.'}
 ];
-const repoVersion='1.4.1';
+const repoVersion='1.5.0';
 mkdirSync(new URL('providers/',import.meta.url),{recursive:true});
 for(const s of sites)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),template.replaceAll('__KEY__',s.key).replaceAll('__NAME__',s.name).replaceAll('__HOST__',s.host));
 // Standalone plugins get src/card.js (Reelora's card wording) in front: the app loads one file per plugin.

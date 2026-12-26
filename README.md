@@ -1,6 +1,6 @@
 # CinemaHome Cinemana plugins
 
-Nuvio/CinemaHomeTV stream plugins: Cinemana and Cee (both answer only inside Iraq), plus Vidrift, VidBolt, Cinezo, Cineruv, VixSrc, VidZee, Dulo, Bee (anime) and Bikiniflix. All run on the viewer's device.
+Nuvio/CinemaHomeTV stream plugins: Cinemana and Cee (both answer only inside Iraq), plus StreamlyFun (key `vidrift`), VidBolt (empty slot), Cinezo, Cineruv, VixSrc, VidZee, Dulo, Bee (anime) and Bikiniflix. All run on the viewer's device.
 
 Add this repository to the app:
 

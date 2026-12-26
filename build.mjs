@@ -11,13 +11,13 @@ const sites=[
 const siteVersion='1.0.4';
 // Sources that run on the viewer's device instead of in Reelora (some refuse shared servers such as Cloudflare Workers).
 const standalone=[
- {key:'vidrift',name:'Vidrift',host:'embed.vidrift.net',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
-  description:'Vidrift: films and series in original audio (HLS, up to 1080p) with Arabic and English subtitles.'},
- {key:'vidbolt',name:'VidBolt',host:'vidbolt.xyz',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
-  description:'VidBolt: films and series (HLS, up to 1080p, H.264). Links with Hindi default audio are skipped.'},
+ {key:'vidrift',name:'Vidrift',host:'embed.vidrift.net',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
+  description:'Empty for now: kept for a new source.'},
+ {key:'vidbolt',name:'VidBolt',host:'vidbolt.xyz',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
+  description:'Empty for now: kept for a new source.'},
  {key:'cinezo',name:'Cinezo',host:'cinezo.live',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
   description:'Cinezo: films and series (HLS, H.264, up to 1080p, some 4K).'},
- {key:'cineruv',name:'Cineruv',host:'cineruv.website',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
+ {key:'cineruv',name:'Cineruv',host:'cineruv.website',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
   description:'Cineruv: films and series from several servers (HLS, 1080p and 4K), often with Arabic subtitles.'},
  {key:'vixsrc',name:'VixSrc',host:'vixsrc.to',version:'1.0.1',formats:['m3u8'],contentLanguage:['en'],
   description:'VixSrc: films and series, old ones included (HLS, up to 720p, English and Italian audio).'},
@@ -31,7 +31,7 @@ const standalone=[
  {key:'bikiniflix',name:'Bikiniflix',host:'bikiniflix.xyz',version:'1.0.2',formats:['m3u8'],contentLanguage:['en'],
   description:'Bikiniflix: films and series (adaptive HLS, 360p up to 4K) with Arabic subtitles on many newer titles.'}
 ];
-const repoVersion='1.4.0';
+const repoVersion='1.4.1';
 mkdirSync(new URL('providers/',import.meta.url),{recursive:true});
 for(const s of sites)writeFileSync(new URL(`providers/${s.key}.js`,import.meta.url),template.replaceAll('__KEY__',s.key).replaceAll('__NAME__',s.name).replaceAll('__HOST__',s.host));
 // Standalone plugins get src/card.js (Reelora's card wording) in front: the app loads one file per plugin.

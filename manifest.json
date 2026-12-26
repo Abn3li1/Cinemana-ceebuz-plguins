@@ -1,6 +1,6 @@
 {
   "name": "CinemaHome plugins",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "scrapers": [
     {
       "id": "cinemana",
@@ -49,8 +49,8 @@
     {
       "id": "vidrift",
       "name": "Vidrift",
-      "description": "Vidrift: films and series in original audio (HLS, up to 1080p) with Arabic and English subtitles.",
-      "version": "1.0.1",
+      "description": "Empty for now: kept for a new source.",
+      "version": "1.0.2",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -69,8 +69,8 @@
     {
       "id": "vidbolt",
       "name": "VidBolt",
-      "description": "VidBolt: films and series (HLS, up to 1080p, H.264). Links with Hindi default audio are skipped.",
-      "version": "1.0.1",
+      "description": "Empty for now: kept for a new source.",
+      "version": "1.0.2",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",
@@ -110,7 +110,7 @@
       "id": "cineruv",
       "name": "Cineruv",
       "description": "Cineruv: films and series from several servers (HLS, 1080p and 4K), often with Arabic subtitles.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "CinemaHome",
       "supportedTypes": [
         "movie",

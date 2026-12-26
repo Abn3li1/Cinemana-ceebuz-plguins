@@ -207,13 +207,13 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     if (!res.ok) return [];
     const data = await res.json();
     const sources = (data.primarySources || []).filter(s => s && SERVERS[s.providerId] && s.type === 'hls' && !/hindi|tamil|telugu|kannada|malayalam|bengali/i.test(s.language || ''));
-    const order = Object.keys(SERVERS), links = [];
-    sources.sort((a, b) => order.indexOf(a.providerId) - order.indexOf(b.providerId));
-    // One working link per source.
-    for (const source of sources) {
-      if (links.some(l => l.provider === source.providerId)) continue;
-      try { const link = await readLink(source); if (link) links.push(link); } catch (e) { /* next one */ }
-    }
+    // One working link per server. The servers are read side by side: one after the other took up to 20 s.
+    const links = (await Promise.all(Object.keys(SERVERS).map(async id => {
+      for (const source of sources.filter(x => x.providerId === id)) {
+        try { const link = await readLink(source); if (link) return link; } catch (e) { /* next one */ }
+      }
+      return null;
+    }))).filter(Boolean);
     if (!links.length) return [];
     // A subtitle file answers to the same headers as its source's video.
     const headersOf = id => {
@@ -225,7 +225,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       const provider = String(s.id || '').replace(/-sub-\d+$/, '');
       return { url: originalUrl(s.url), lang: subtitleLanguage(s), provider: provider, headers: headersOf(provider), end: 0 };
     });
-    for (const s of all.filter(x => x.lang === 'ar').slice(0, 4)) s.end = await subtitleEnd(s);
+    await Promise.all(all.filter(x => x.lang === 'ar').slice(0, 4).map(async s => { s.end = await subtitleEnd(s); }));
     // A copy much shorter than the others is a cut or wrong file.
     const longest = Math.max.apply(null, links.map(l => l.seconds));
     const title = ids.arTitle || await cardTitle(ids.tmdb, mediaType) || data.title;
